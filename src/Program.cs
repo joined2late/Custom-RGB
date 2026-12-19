@@ -57,6 +57,15 @@ partial class Studio {
     }
     void Test(string phase,string folder) {
         if(phase=="create") {
+            var parsed=Discovery.Parse(String.Join("\n",Enumerable.Repeat("**Case Fan** | [be quiet! Silent Wings 4](https://example.org) | $33",4)
+                .Concat(Enumerable.Repeat("Monitor: Dell 180 Hz ($200 @ Shop)",2)))) ;
+            if(parsed.Count!=6 || parsed.Count(x=>x.type=="fan")!=4 || parsed.Count(x=>x.model=="Dell 180 Hz")!=2 ||
+                Discovery.Defaults(parsed.Take(1).ToList(),parsed).Count(x=>x)!=5 ||
+                Discovery.Parse("Memory: G.Skill 64 GB (2 x 32 GB) RGB\nMystery part").Count!=3)
+                throw new Exception("Import failed");
+            var missing=new System.Collections.Generic.List<string>();
+            var detected=Discovery.Scan(missing);
+            File.WriteAllText(Path.Combine(folder,"scan.log"),String.Join(", ",detected.GroupBy(x=>x.type).Select(g=>g.Key+" "+g.Count()))+"; unavailable: "+String.Join(",",missing));
             theme="Dark"; RenderPage();Snapshot(Path.Combine(folder,"setup"));
             Start(new Inventory{type="laptop"});
             if(list.Items.Count!=0) throw new Exception("Empty laptop");

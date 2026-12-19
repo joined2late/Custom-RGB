@@ -75,7 +75,7 @@ partial class Studio : Window {
     }
     public Studio(string path) {
         file=path;
-        Title="Custom-RGB   ·   v0.1";
+        Title="Custom-RGB   ·   v0.2";
         Icon=new DrawingImage(new GeometryDrawing(Spectrum(),null,
             Geometry.Parse("M16,0 L32,16 16,32 0,16 Z M16,6 L26,16 16,26 6,16 Z M16,10 L22,16 16,22 10,16 Z")));
         Width=1080; Height=760; MinWidth=840; MinHeight=590;
@@ -109,7 +109,7 @@ partial class Studio : Window {
             },m==theme));
             button.Padding=new Thickness(12,6,12,6); button.Margin=new Thickness(4,0,0,0);
         }
-        Put(top,Label("      SIMULATION   /   0.1",11,"Muted",true));
+        Put(top,Label("      PREVIEW   /   0.2",11,"Muted",true));
         if(pc==null) Setup(); else Dashboard();
     }
     void Setup() {
@@ -145,6 +145,7 @@ partial class Studio : Window {
         change.ToolTip="Switch desktop / laptop and keep all parts"; change.Padding=new Thickness(8,5,8,5);
         Put(title,Label(Kind(pc.type)+"  ·  "+pc.parts.Count,18,"Ink",true));
         Put(left,Btn("+   Add component",delegate{Edit(null);},true),Dock.Bottom).Margin=new Thickness(0,10,0,0);
+        Put(left,Btn("Scan or import",Discover),Dock.Bottom).Margin=new Thickness(0,8,0,0);
         list=Put(left,new ListBox{Background=Brushes.Transparent, BorderThickness=new Thickness(0)});
         NameControl(list,"Components");
         ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);
