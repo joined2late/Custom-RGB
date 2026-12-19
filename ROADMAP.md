@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Hardware matrix](HARDWARE.md) · [Report a device](CONTRIBUTING.md)
 
-The v0.1 local preview passed the two-process Windows inventory test. Later versions are proposed. A driver that fails testing stays disabled, even if the rest of the release ships.
+v0.1 passed restart testing. v0.2 passed inventory and import checks. v0.3 is a preview with live OpenRGB discovery and simulated write tests. Its physical acceptance test remains open. Later versions are proposed.
 
 ## First usable lighting workflow
 

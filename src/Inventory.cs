@@ -12,7 +12,13 @@ public class Part {
     public bool lighting;
 }
 
+public class Mapping {
+    public string name="";
+    public List<string> parts=new List<string>();
+}
+
 public class Inventory {
+    public Dictionary<string,Mapping> outputs=new Dictionary<string,Mapping>();
     public string type = "desktop", theme = "System";
     public List<Part> parts = new List<Part>();
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer();

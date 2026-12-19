@@ -13,6 +13,12 @@ partial class Studio {
         string phase=args.Length==1 && args[0]=="--test-create"?"create":
             args.Length==1 && args[0]=="--test-restart"?"restart":null;
         try {
+            if(args.Length==1 && args[0]=="--outputs") {
+                try {
+                    using(var sdk=new OpenRgb()) File.WriteAllLines(Path.Combine(folder,"outputs.log"),sdk.List().Select(x=>x.ToString()));
+                    return 0;
+                } catch(Exception ex) {File.WriteAllText(Path.Combine(folder,"outputs.log"),ex.ToString());return 1;}
+            }
             var app=new Application();
             if(phase!=null) {
                 string path=Path.Combine(folder,"test-profile.json");
@@ -57,6 +63,7 @@ partial class Studio {
     }
     void Test(string phase,string folder) {
         if(phase=="create") {
+            new ZoneTests().Run();
             var parsed=Discovery.Parse(String.Join("\n",Enumerable.Repeat("**Case Fan** | [be quiet! Silent Wings 4](https://example.org) | $33",4)
                 .Concat(Enumerable.Repeat("Monitor: Dell 180 Hz ($200 @ Shop)",2)))) ;
             if(parsed.Count!=6 || parsed.Count(x=>x.type=="fan")!=4 || parsed.Count(x=>x.model=="Dell 180 Hz")!=2 ||
@@ -77,6 +84,7 @@ partial class Studio {
             for(int i=0;i<15;i++) list.SelectedIndex=i;
             TestEdit(pc.parts[0],"cpu","Renamed CPU");
             TestEdit(null,"mouse","Test mouse");
+            pc.outputs["test"]=new Mapping{name="Shared",parts=pc.parts.Take(2).Select(p=>p.id).ToList()};
             var hex=detail.Children.OfType<DockPanel>().SelectMany(d=>d.Children.OfType<TextBox>()).Single();
             hex.Text="invalid";
             if(current.hex=="invalid") throw new Exception("Invalid hex accepted");
@@ -87,6 +95,7 @@ partial class Studio {
         } else {
             if(pc.parts.Count!=16 || pc.parts[0].model!="Renamed CPU" || pc.parts.Last().model!="Test mouse" ||
                 pc.parts.Last().hex!="#FF5175" || pc.parts.Last().brightness!=41 ||
+                pc.outputs["test"].parts.Count!=2 || pc.outputs["test"].name!="Shared" ||
                 pc.theme!="Dark") throw new Exception("Restart failed");
             theme="Light";RenderPage();Snapshot(Path.Combine(folder,"light"));
         }

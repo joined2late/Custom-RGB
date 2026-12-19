@@ -4,7 +4,7 @@
 
 The example follows the supplied PCPartPicker list. It represents a proposed test configuration, not a live scan. Quantities are explicit, and connections start empty. Cooler size, fan connector variants, header assignments and hub wiring need confirmation.
 
-**No physical controls have been verified in Custom-RGB yet.** Product capabilities below guide testing.
+**v0.3 read-only observations.** Local OpenRGB reported Z890 I/O Cover (13 LEDs), Chipset Accent and LED_C (one each) in Direct mode. ARGB_V2_1 through ARGB_V2_3 had zero configured LEDs. The RTX 5080 exposed five Static zones. These are a single snapshot. The app does not resize headers or switch modes. Physical write and restoration tests remain outstanding.
 
 | Component | First investigation | How to verify |
 | --- | --- | --- |

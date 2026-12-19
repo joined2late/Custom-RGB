@@ -13,4 +13,3 @@ if ($Test) {
         if ($result.ExitCode) { throw "$phase failed" }
     }
 }
-

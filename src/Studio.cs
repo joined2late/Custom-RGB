@@ -75,7 +75,7 @@ partial class Studio : Window {
     }
     public Studio(string path) {
         file=path;
-        Title="Custom-RGB   ·   v0.2";
+        Title="Custom-RGB   ·   v0.3";
         Icon=new DrawingImage(new GeometryDrawing(Spectrum(),null,
             Geometry.Parse("M16,0 L32,16 16,32 0,16 Z M16,6 L26,16 16,26 6,16 Z M16,10 L22,16 16,22 10,16 Z")));
         Width=1080; Height=760; MinWidth=840; MinHeight=590;
@@ -109,7 +109,7 @@ partial class Studio : Window {
             },m==theme));
             button.Padding=new Thickness(12,6,12,6); button.Margin=new Thickness(4,0,0,0);
         }
-        Put(top,Label("      PREVIEW   /   0.2",11,"Muted",true));
+        Put(top,Label("      PREVIEW   /   0.3",11,"Muted",true));
         if(pc==null) Setup(); else Dashboard();
     }
     void Setup() {
@@ -134,7 +134,7 @@ partial class Studio : Window {
         if(!pc.parts.Contains(current)) current=pc.parts.FirstOrDefault(x=>x.type=="case") ?? pc.parts.FirstOrDefault();
         var bottom=Put(page,new DockPanel{Margin=new Thickness(0,12,0,0)},Dock.Bottom);
         status=Put(bottom,Label(dirty?"Saving…":"Saved locally",12,"Muted"),Dock.Right);
-        Put(bottom,Label("Preview only   ·   Physical devices stay unchanged",12,"Muted"));
+        Put(bottom,Label("Colours preview here   ·   Use Lighting outputs for physical tests",12,"Muted"));
         workspace=Put(page,new DockPanel());
         var left=new DockPanel();
         var side=Put(workspace,Card(left,14),Dock.Left); side.Width=300; side.Margin=new Thickness(0,0,18,0);
@@ -145,7 +145,9 @@ partial class Studio : Window {
         change.ToolTip="Switch desktop / laptop and keep all parts"; change.Padding=new Thickness(8,5,8,5);
         Put(title,Label(Kind(pc.type)+"  ·  "+pc.parts.Count,18,"Ink",true));
         Put(left,Btn("+   Add component",delegate{Edit(null);},true),Dock.Bottom).Margin=new Thickness(0,10,0,0);
-        Put(left,Btn("Scan or import",Discover),Dock.Bottom).Margin=new Thickness(0,8,0,0);
+        var tools=Put(left,new UniformGrid{Rows=1},Dock.Bottom);tools.Margin=new Thickness(0,8,0,0);
+        Put(tools,Btn("Scan or import",Discover)).Padding=new Thickness(3,9,3,9);
+        Put(tools,Btn("Lighting outputs",Outputs)).Padding=new Thickness(3,9,3,9);
         list=Put(left,new ListBox{Background=Brushes.Transparent, BorderThickness=new Thickness(0)});
         NameControl(list,"Components");
         ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);
@@ -184,6 +186,8 @@ partial class Studio : Window {
         Put(head,Label(Kind(p.type).ToUpperInvariant(),12,"Muted",true));
         var name=Put(detail,Label(p.model,23,"Ink",true));
         name.TextWrapping=TextWrapping.Wrap; name.Margin=new Thickness(0,2,0,16);
+        foreach(var map in pc.outputs.Values.Where(m=>m.parts.Contains(p.id)))
+            Note(detail,"Linked output  ·  "+(String.IsNullOrWhiteSpace(map.name)?"Unnamed":map.name)+"  ·  "+map.parts.Count+" part(s)");
         Put(detail,Scene(p,206)).Margin=new Thickness(0,0,0,18);
         if(!p.lighting) {
             Put(detail,Label("Lighting unavailable",18,"Ink",true));
@@ -197,7 +201,7 @@ partial class Studio : Window {
     void Lighting(Part p) {
         var bar=Put(detail,new DockPanel());
         var target=glow;
-        var identify=Put(bar,Btn("Identify",delegate{Pulse(target);},true),Dock.Right);
+        var identify=Put(bar,Btn("Preview pulse",delegate{Pulse(target);},true),Dock.Right);
         identify.ToolTip="Pulse blue twice in the preview for three seconds";
         Put(bar,Label("Lighting preview",18,"Ink",true));
         var line=Put(detail,new DockPanel{Margin=new Thickness(0,14,0,6)});
@@ -265,7 +269,12 @@ partial class Studio : Window {
         cancel.IsCancel=true; cancel.Margin=new Thickness(0,0,8,0);
         if(p!=null) Put(actions,Btn("Remove",delegate{
             if(MessageBox.Show(dlg,"Remove "+p.model+" from this setup?","Remove component",MessageBoxButton.YesNo)==MessageBoxResult.Yes) {
-                pc.parts.Remove(p); current=null; dlg.DialogResult=true;
+                pc.parts.Remove(p); current=null;
+                foreach(var key in pc.outputs.Keys.ToArray()) {
+                    pc.outputs[key].parts.Remove(p.id);
+                    if(pc.outputs[key].parts.Count==0)pc.outputs.Remove(key);
+                }
+                dlg.DialogResult=true;
             }
         }),Dock.Left).HorizontalAlignment=HorizontalAlignment.Left;
         if(dlg!=null) dlg.Loaded+=delegate{name.Focus();name.SelectAll();};
