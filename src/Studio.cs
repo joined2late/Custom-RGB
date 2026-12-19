@@ -75,10 +75,10 @@ partial class Studio : Window {
     }
     public Studio(string path) {
         file=path;
-        Title="Custom-RGB   ·   v0.4";
+        Title="Custom-RGB   ·   v0.5";
         Icon=new DrawingImage(new GeometryDrawing(Spectrum(),null,
             Geometry.Parse("M16,0 L32,16 16,32 0,16 Z M16,6 L26,16 16,26 6,16 Z M16,10 L22,16 16,22 10,16 Z")));
-        Width=1080; Height=760; MinWidth=840; MinHeight=590;
+        Width=1160; Height=800; MinWidth=950; MinHeight=590;
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         FontFamily=new FontFamily("Segoe UI"); FontSize=14; UseLayoutRounding=true;
         Resources=(ResourceDictionary)XamlReader.Load(Inventory.Asset("styles"));
@@ -89,6 +89,7 @@ partial class Studio : Window {
         RenderPage();
     }
     void RenderPage() {
+        if(previewTimer!=null)previewTimer.Stop();
         bool dark=theme=="Dark" || (theme=="System" && 0.Equals(Registry.GetValue(
             @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1)));
         string[] keys={"Base","Panel","Ink","Muted","Soft","Tint","Accent"};
@@ -97,6 +98,7 @@ partial class Studio : Window {
         for(int i=0;i<keys.Length;i++) Resources[keys[i]]=Paint(colours[i]);
         Background=B("Base"); Foreground=B("Ink");
         Content=page=new DockPanel{Margin=new Thickness(24,16,24,24),Background=Background};
+        if(pc!=null){page.Margin=new Thickness(0);Shell();return;}
         var top=Put(page,new DockPanel{Margin=new Thickness(0,0,0,18)});
         var logo=Put(top,Label("◈",32,"Ink",true),Dock.Left);
         logo.Foreground=Spectrum();
@@ -110,8 +112,8 @@ partial class Studio : Window {
             },m==theme));
             button.Padding=new Thickness(12,6,12,6); button.Margin=new Thickness(4,0,0,0);
         }
-        Put(top,Label("         v0.4",11,"Muted",true));
-        if(pc==null) Setup(); else Shell();
+        Put(top,Label("         v0.5",11,"Muted",true));
+        Setup();
     }
     void Setup() {
         var stack=new StackPanel();

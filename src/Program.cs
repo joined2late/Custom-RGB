@@ -25,6 +25,7 @@ partial class Studio {
                         var first=preview.Ready().OrderByDescending(x=>x.Colours.Length).FirstOrDefault();
                         if(first!=null)preview.selectedKeys.Add(first.Key);
                         preview.Go("Lighting");preview.Snapshot(Path.Combine(folder,"lighting-live"));
+                        preview.Go("Effects");preview.Snapshot(Path.Combine(folder,"effects-live"));
                     }
                     return 0;
                 } catch(Exception ex) {File.WriteAllText(Path.Combine(folder,"outputs.log"),ex.ToString());return 1;}
@@ -123,6 +124,29 @@ partial class Studio {
             var sliders=controls.Children.OfType<DockPanel>().SelectMany(d=>d.Children.OfType<Slider>()).ToArray();
             sliders[0].Value=200;sliders[6].Value=50;WaitForWrites();
             if(fake.List().Take(2).Any(z=>z.Colours.Any(v=>(v&255)!=100)))throw new Exception("Linked brightness");
+            var snapshot=new Frame(fake.List().Take(2));
+            Go("Effects");
+            play.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            System.Threading.Thread.Sleep(250);
+            if(fake.List()[0].Colours.SequenceEqual(snapshot["test"]))throw new Exception("Playback did not start");
+            Go("Home");
+            WaitForWrites();
+            if(tab!="Home")throw new Exception("Navigation did not complete");
+            snapshot.Verify(fake.List());
+            foreach(int index in Enumerable.Range(0,Animation.Names.Length)) {
+                var fx=new Animation{Kind=index};
+                if(fx.Strip(13,0).SequenceEqual(fx.Strip(13,.21)))throw new Exception("Effect did not move");
+                var test=new Playback(()=>fake);
+                using(var token=new System.Threading.CancellationTokenSource(150))
+                    test.Run(fake.List().Take(2).ToList(),()=>fx,token.Token);
+                snapshot.Verify(fake.List());
+            }
+            selectedKeys.Remove("other");Go("Lighting");
+            ledChoice.SelectedIndex=2;
+            var individual=controls.Children.OfType<DockPanel>().SelectMany(d=>d.Children.OfType<TextBox>()).Single();
+            individual.Text="#00FF00";WaitForWrites();
+            if(fake.List()[0].Colours[1]!=Frame.Colour("#00FF00",50) || fake.List()[0].Colours[0]!=snapshot["test"][0])
+                throw new Exception("Individual LED edit failed");
             pc.favourites.Add("#FF5175");
             SaveSoon(); if(!Flush()) throw new Exception("Save failed");
         } else {
@@ -135,10 +159,10 @@ partial class Studio {
     }
     void WaitForWrites() {
         var deadline=DateTime.UtcNow.AddSeconds(4);
-        while(sending && DateTime.UtcNow<deadline) {
+        while((sending || playing!=null) && DateTime.UtcNow<deadline) {
             Dispatcher.Invoke(System.Windows.Threading.DispatcherPriority.Background,new Action(delegate{}));
             System.Threading.Thread.Sleep(5);
         }
-        if(sending)throw new Exception("Write timeout");
+        if(sending || playing!=null)throw new Exception("Write timeout");
     }
 }

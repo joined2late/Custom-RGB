@@ -6,6 +6,8 @@ v0.1 passed restart testing. v0.2 passed inventory and import checks. v0.3 inclu
 
 ## First usable lighting workflow
 
+**v0.5 preview** includes a sidebar, Home shortcuts, per-LED editing and five animated effects. Simulated tests cover multi-output playback, stopping on navigation, restoration and isolated edits. Hardware playback and resource measurements are outstanding.
+
 | Version | Deliverable | Acceptance test |
 | --- | --- | --- |
 | 0.1 — Setup preview | Windows 11 x64 desktop shell, system/light/dark themes, keyboard navigation, desktop or laptop setup, manual parts and a simulated [reference build](examples/reference-pc.json). | Add a mouse, edit a component, restart and recover the same list. Demo mode never opens a hardware connection. |

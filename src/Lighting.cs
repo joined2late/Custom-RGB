@@ -20,10 +20,10 @@ partial class Studio {
 
     void EditorPage() {
         var side=new DockPanel();
-        var card=Put(host,Card(side,16),Dock.Left);card.Width=290;card.Margin=new Thickness(0,0,16,0);
-        Put(side,Label("Outputs",20,"Ink",true));
-        Note(side,"Tick one or more zones to edit together.");
-        Put(side,Btn("Refresh outputs",RefreshDevices),Dock.Bottom);
+        var card=Put(host,Card(side,16),Dock.Left);card.Width=234;card.Margin=new Thickness(0,0,16,0);
+        Put(side,Label("Choose lights",18,"Ink",true));
+        Note(side,"Select one or more. Changes apply immediately.");
+        Put(side,Btn("Identify lights",delegate{Go("Identify");}),Dock.Bottom);
         var options=new StackPanel();
         Put(side,new ScrollViewer{Content=options,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         selectedKeys.IntersectWith(Ready().Select(x=>x.Key));
@@ -53,14 +53,16 @@ partial class Studio {
         blackButton.IsEnabled=Ready().Any() || blackout!=null;
         undoButton=Put(top,Btn("Undo",delegate{Queue(undo,"undo");}),Dock.Right);
         undoButton.IsEnabled=undo!=null && blackout==null;undoButton.Margin=new Thickness(0,0,6,0);
-        Put(top,Label("Live colour",20,"Ink",true));
+        Put(top,Label("Colour",18,"Ink",true));
         feedback=Note(right,blackout!=null?"Blackout active. Restore before editing.":"Edits apply immediately to checked outputs.");
         controls=new StackPanel();
         Put(right,new ScrollViewer{Content=controls,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         BuildControls();
     }
 
-    void BuildControls() {
+    ComboBox ledChoice;
+    void BuildControls(int led=-1) {
+        ledChoice=null;
         controls.Children.Clear();var zones=Selection();
         if(blackout!=null){Note(controls,"Restore all returns every affected LED to its pre-blackout colour.");return;}
         if(zones.Count==0) {
@@ -69,7 +71,18 @@ partial class Studio {
             return;
         }
         var first=zones[0];
-        string initial=Frame.Hex(first.Colours[0]);
+        if(zones.Count==1 && first.Colours.Length>1) {
+            var choose=Put(controls,new DockPanel{Margin=new Thickness(0,0,0,10)});
+            Put(choose,Label("Edit",13,"Ink",true),Dock.Left).Width=60;
+            ledChoice=Put(choose,new ComboBox{Foreground=Brushes.Black,Padding=new Thickness(6),
+                ItemsSource=new[]{"All "+first.Colours.Length+" LEDs"}.Concat(Enumerable.Range(1,first.Colours.Length).Select(i=>"LED "+i)).ToArray(),
+                SelectedIndex=led+1});
+            NameControl(ledChoice,"LED selection");
+            ledChoice.SelectionChanged+=delegate(object sender,SelectionChangedEventArgs e){
+                if(sender==ledChoice && ledChoice.SelectedIndex>=0 && !sending)BuildControls(ledChoice.SelectedIndex-1);
+            };
+        }
+        string initial=Frame.Hex(first.Colours[Math.Max(led,0)]);
         string remembered;
         int level=100,savedLevel;
         if(pc.baseColours.TryGetValue(first.Key,out remembered) && pc.levels.TryGetValue(first.Key,out savedLevel)
@@ -80,7 +93,7 @@ partial class Studio {
         var swatch=Put(controls,new Border{Height=68,Background=Paint(initial),CornerRadius=new CornerRadius(10)});
         var caption=Put(controls,Label(String.Join("  +  ",zones.Select(Alias)),14,"Ink",true));
         caption.Margin=new Thickness(0,6,0,6);caption.ToolTip=caption.Text;
-        if(zones.SelectMany(z=>z.Colours).Distinct().Count()>1)Note(controls,"Mixed colours. Editing sets all selected LEDs to the chosen colour.");
+        if(led<0 && zones.SelectMany(z=>z.Colours).Distinct().Count()>1)Note(controls,"Mixed colours. Editing sets all selected LEDs to the chosen colour.");
         var row=Put(controls,new DockPanel{Margin=new Thickness(0,6,0,8)});
         var input=Put(row,new TextBox{Text=initial,MaxLength=7,Width=98},Dock.Left);
         NameControl(input,"HEX colour");
@@ -91,8 +104,19 @@ partial class Studio {
         var sliders=new Slider[7];var values=new TextBlock[7];
         string[] names={"Red","Green","Blue","Hue","Saturation","Value","Brightness"};
         int[] limits={255,255,255,359,100,100,100};
+        var advanced=Put(controls,Btn("Show RGB and HSV sliders",delegate{}));
+        advanced.Margin=new Thickness(0,6,0,4);
+        advanced.HorizontalAlignment=HorizontalAlignment.Left;
+        advanced.Padding=new Thickness(9,6,9,6);
+        bool expanded=false;
+        advanced.Click+=delegate{
+            expanded=!expanded;
+            advanced.Content=expanded?"Hide RGB and HSV sliders":"Show RGB and HSV sliders";
+            for(int j=0;j<6;j++)((DockPanel)sliders[j].Parent).Visibility=expanded?Visibility.Visible:Visibility.Collapsed;
+        };
         for(int i=0;i<7;i++){
             var line=Put(controls,new DockPanel{Margin=new Thickness(0,i==3||i==6?10:4,0,4)});
+            if(i<6)line.Visibility=Visibility.Collapsed;
             Put(line,Label(names[i],13,"Ink",true),Dock.Left).Width=87;
             values[i]=Put(line,Label("",13,"Muted"),Dock.Right);values[i].Width=45;values[i].TextAlignment=TextAlignment.Right;
             sliders[i]=Put(line,new Slider{Maximum=limits[i],IsSnapToTickEnabled=true,TickFrequency=1});
@@ -119,7 +143,7 @@ partial class Studio {
             updating=false;
             if(live) {
                 pendingHex=hex;pendingLevel=(int)sliders[6].Value;
-                Queue(Frame.Solid(zones,actual),"colour");
+                Queue(Frame.Solid(zones,actual),"colour",led);
             }
         };
         Action<Panel,string> chip=(panel,colour)=>{
@@ -159,9 +183,10 @@ partial class Studio {
         return String.Format("#{0:X2}{1:X2}{2:X2}",channel(5),channel(3),channel(1));
     }
 
-    async void Queue(Frame next,string operation) {
+    async void Queue(Frame next,string operation,int led=-1) {
         if(next==null || next.Count==0 || (sending && operation!="colour"))return;
         pendingFrame=next;
+        if(ledChoice!=null)ledChoice.IsEnabled=false;
         if(sending)return;
         sending=true;LockNav(true);blackButton.IsEnabled=undoButton.IsEnabled=false;
         var side=((Border)host.Children[0]);side.IsEnabled=false;
@@ -174,9 +199,9 @@ partial class Studio {
                 var frame=pendingFrame;pendingFrame=null;
                 var baseHex=pendingHex;int baseLevel=pendingLevel;
                 List<Output> result=null;
-                var previous=await Task.Run(()=>{using(var sdk=connect())return frame.Apply(sdk,out result);});
+                var previous=await Task.Run(()=>{using(var sdk=connect())return frame.Apply(sdk,out result,led);});
                 outputs=result;
-                if(operation=="colour") {
+                if(operation=="colour" && led<0) {
                     foreach(string key in frame.Keys) {
                         pc.baseColours[key]=baseHex;pc.levels[key]=baseLevel;
                     }
@@ -194,6 +219,7 @@ partial class Studio {
             pendingFrame=null;feedback.Text=ex.Message;
             controls.IsEnabled=false;connection="Write failed. Refresh before retrying.";redraw=false;
         } finally {
+            if(ledChoice!=null)ledChoice.IsEnabled=true;
             sending=false;LockNav(false);side.IsEnabled=true;
             blackButton.IsEnabled=true;undoButton.IsEnabled=undo!=null && blackout==null;
             if(redraw)RenderPage();

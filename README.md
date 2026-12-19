@@ -1,8 +1,20 @@
 # Custom-RGB
 
-A lightweight Windows control panel for PC lighting, cooling, LCDs and performance monitoring.
+A Windows lighting controller with a live colour editor and five animated effects. Cooling, LCDs and performance monitoring are on the [roadmap](ROADMAP.md).
 
-**v0.4 Windows preview.** Live colour editing uses a local OpenRGB SDK server. Inventory and import work offline. Licensing is pending.
+**v0.5 Windows preview.** Browse effects, manage parts and import lists offline. Physical lighting requires a local OpenRGB SDK server. Licensing is pending.
+
+## Start here
+
+| I want to… | Where to go |
+| --- | --- |
+| Change a light | On **Home**, choose its **Change colour** card, then a swatch. |
+| Try an animation | Pick an effect on **Home**, check the lights under **Play on**, then choose **Play on PC**. |
+| Find an unknown light | **Identify lights** tests one output at a time. Name it and link it to parts. |
+| Add a part | **My devices** → **Add component**, or **Scan & import** for a list. |
+| See unavailable outputs | **Solid colour** shows the reason under each disabled light. |
+
+Start the OpenRGB SDK server on port 6742, pause competing lighting effects and choose **Refresh**. Parts in your inventory can only be controlled when the controller exposes a writable output.
 
 ## Run the preview
 
@@ -15,13 +27,19 @@ On Windows 11 x64 with the built-in .NET Framework compiler and WPF, open PowerS
 
 The optional test switch uses a separate profile in the build folder and writes preview screenshots there. Close the app before rebuilding.
 
-Choose **Explore the reference PC** for the 15-part build, or start with an empty desktop or laptop. **Home** shows current outputs and quick actions. **Devices** manages parts and links to mapped outputs. **Switch** retains the list when changing computer type.
+Choose **Explore the reference PC** for the 15-part build, or start with an empty desktop or laptop. **Switch** in **My devices** retains the list when changing computer type. The current build always uses `build/Custom-RGB.exe`. Older versioned executables are unnecessary.
 
-## v0.4 · Live colour
+## Effects
 
-Start the local OpenRGB SDK server on port 6742 and pause competing effects. Choose **Refresh** on Home and **Adjust** next to an output. In **Lighting**, check one or more available zones. Selecting alone sends no colour changes.
+Rainbow, Breathing, Gradient, Chase and Ripple share a preview strip. Adjust speed, brightness, direction and colours where available. The preview represents 32 sample LEDs. Physical playback uses each selected output's configured length. A single LED can change colour or brightness but cannot show spatial movement.
 
-Swatches, valid HEX, RGB, HSV and brightness edits update all LEDs in checked zones immediately. The star saves a favourite. Use black to switch off selected zones. **Undo** restores the previous edit, including mixed per-LED colours. **Blackout all** targets every available Direct zone, even unchecked ones. **Restore all** uses a snapshot held in memory, so restore before exiting.
+Playback targets 15 updates per second. **Stop & restore**, leaving Effects or closing the app requests the original colours. If the connection drops, reconnect OpenRGB and use **Retry restore**. A forced exit loses the in-memory snapshot. Automated playback tests use simulated outputs. Physical animation confirmation is pending.
+
+## Solid colour
+
+Check one or more outputs. Selecting alone sends no colour changes. For a single multi-LED output, use **Edit** to target one LED. Expand **Show RGB and HSV sliders** for fine tuning.
+
+Swatches, valid HEX, RGB, HSV and brightness edits update the selected LEDs immediately. The star saves a favourite. Use black to switch off selected LEDs. **Undo** restores the previous edit, including mixed per-LED colours. **Blackout all** targets every available Direct zone, even unchecked ones. **Restore all** uses a snapshot held in memory, so restore before exiting.
 
 The editor reads the SDK state when opened from a refreshed inventory. It remembers base colour and brightness when they match the current output. It does not reapply saved settings on startup or change controller modes or LED counts. Refresh after external edits. A confirmed write reflects SDK readback, not optical verification.
 
@@ -35,7 +53,7 @@ Open **Scan or import** and choose **Scan Windows** for read-only WMI inventory.
 
 ## v0.3 · Identify a physical output
 
-1. Open **Identify** and choose the controller and zone. The adapter uses [OpenRGB SDK protocol 1](https://github.com/ornicar/OpenRGB/blob/master/Documentation/OpenRGBSDK.md) with no mode or LED-count changes.
+1. Open **Identify lights** and choose the controller and zone. The adapter uses [OpenRGB SDK protocol 1](https://github.com/ornicar/OpenRGB/blob/master/Documentation/OpenRGBSDK.md) with no mode or LED-count changes.
 2. Only a unique Direct zone with 1–4096 LEDs can be tested. Select steady blue or two pulses and click **Test physical LEDs**. The app reads the original colours, requests blue for three seconds and attempts restoration on timeout or **Stop**. Readback checks OpenRGB state. Visually confirm the actual lights.
 3. If disconnected, reconnect and choose **Retry restoration** before closing. The snapshot is in memory only. A crash or power loss can require manual restoration in OpenRGB.
 4. Enter an optional group name, tick all responding components and save. **Nothing lit up** clears the mapping. Recheck mappings after rewiring. Older builds do not preserve v0.3 mappings when saving.

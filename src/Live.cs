@@ -33,9 +33,15 @@ class Frame : Dictionary<string,uint[]> {
             if(!Match(all,item.Key,item.Value.Length).Colours.SequenceEqual(item.Value))
                 throw new IOException("OpenRGB reported different colours. Check competing effects.");
     }
-    public Frame Apply(ZoneLink sdk,out List<Output> after) {
+    public Frame Apply(ZoneLink sdk,out List<Output> after,int led=-1) {
         var before=sdk.List();
         var previous=new Frame(Keys.Select(k=>Match(before,k,this[k].Length)));
+        if(led>=0) {
+            if(Count!=1 || led>=previous.Values.Single().Length)throw new InvalidOperationException("Select one available LED.");
+            string key=Keys.Single();
+            uint value=this[key][led];
+            this[key]=previous[key].ToArray();this[key][led]=value;
+        }
         var rollback=new Frame();
         try {
             foreach(var item in this) {
