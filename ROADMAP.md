@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Hardware matrix](HARDWARE.md) · [Report a device](CONTRIBUTING.md)
 
-All versions below are proposed. Work proceeds in order of demonstrated capability. A milestone is complete when its acceptance test passes on Windows. A driver that fails testing stays disabled, even if the rest of the release ships.
+The v0.1 local preview passed the two-process Windows inventory test. Later versions are proposed. A driver that fails testing stays disabled, even if the rest of the release ships.
 
 ## First usable lighting workflow
 

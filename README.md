@@ -2,11 +2,26 @@
 
 A lightweight Windows control panel for PC lighting, cooling, LCDs and performance monitoring.
 
-**Planning stage.** There is no installer or working hardware driver yet. The first milestone is an offline Windows preview using simulated devices. Open-source licensing is pending.
+**v0.1 Windows preview.** All lighting and devices are simulated. No hardware drivers, installer or network access are required. Open-source licensing is pending.
+
+## Run the preview
+
+On Windows 11 x64 with the built-in .NET Framework compiler and WPF, open PowerShell in the repository and run:
+
+```powershell
+./build.ps1 -Test
+./build/Custom-RGB.exe
+```
+
+The optional test switch uses a separate profile in the build folder and writes preview screenshots there. Close the app before rebuilding.
+
+Choose **Explore the reference PC** for the 15-part build, or start with an empty desktop or laptop. **Switch** changes the device type while retaining the list. Use **Add component** or **Edit** to manage parts. Tab navigates controls and arrow keys move through the list. Choose a filled dot to preview lighting, then try **Identify**, a swatch, a six-digit HEX value or the brightness slider.
+
+Settings save to `%LOCALAPPDATA%\Custom-RGB\preview.json` with the previous save in `preview.json.bak`. To revisit setup, close the app and move the profile file to a safe location.
 
 [Release roadmap](ROADMAP.md) · [Reference PC](HARDWARE.md) · [Contributing](CONTRIBUTING.md)
 
-## Which light am I changing?
+## Planned physical identification
 
 Imagine two unnamed lighting channels. Select **Identify** on the first one. The connected lights pulse blue twice, then return to their previous colour. If the case lights up, name that channel **Case**. If several parts light up together, save them as a group. If nothing happens, leave the channel unmapped.
 

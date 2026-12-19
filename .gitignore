@@ -1,2 +1,3 @@
 # Private session exports and chat identifiers
 /.harness/private/
+/build/
