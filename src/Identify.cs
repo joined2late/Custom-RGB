@@ -75,7 +75,7 @@ class Identification {
 partial class Studio {
     void Outputs() {
         var body=new StackPanel{Margin=new Thickness(24)};
-        var dlg=Dialog("Identify physical lighting",body);
+        ShowBody(body);
         Put(body,Label("Lighting outputs",24,"Ink",true));
         Note(body,"OpenRGB SDK  ·  localhost:6742. Use Direct mode with a configured LED count. Pause competing effects. Only the selected zone will be tested.");
         var picker=Put(body,new ComboBox{Padding=new Thickness(6),Foreground=System.Windows.Media.Brushes.Black});
@@ -96,11 +96,12 @@ partial class Studio {
         var actions=Put(body,Row());
         var save=Put(actions,Btn("Save mapping",delegate{},true));
         var clear=Put(actions,Btn("Nothing lit up",delegate{}));clear.Margin=new Thickness(8,0,0,0);
-        var test=new Identification(()=>new OpenRgb());
+        var test=identification;
         CancellationTokenSource cancel=null;
         bool working=false;
         Output selected=null;
         Action update=delegate {
+            LockNav(working || test.Pending!=null);
             bool ready=!working && test.Pending==null;
             picker.IsEnabled=steady.IsEnabled=ready;
             stop.IsEnabled=working && cancel!=null;
@@ -143,11 +144,13 @@ partial class Studio {
                     await Task.Run(()=>test.Restore());message.Text="Original colours restored.";return;
                 }
                 picker.ItemsSource=null;
-                var all=await Task.Run(()=>{using(var sdk=new OpenRgb())return sdk.List();});
+                var all=await Task.Run(()=>{using(var sdk=connect())return sdk.List();});
+                outputs=all;
+                connection="OpenRGB connected   ·   "+Ready().Count()+" of "+outputs.Count+" outputs available";
                 picker.ItemsSource=all;
                 picker.SelectedItem=all.FirstOrDefault(x=>x.Ready)??all.FirstOrDefault();
                 if(all.Count==0)message.Text="No outputs detected.";
-            } catch(Exception ex){message.Text="Check the OpenRGB SDK server, then retry. "+ex.Message;}
+            } catch(Exception ex){outputs.Clear();connection="OpenRGB disconnected";message.Text="Check the OpenRGB SDK server, then retry. "+ex.Message;}
             finally {working=false;update();}
         };
         stop.Click+=delegate{if(cancel!=null)cancel.Cancel();};
@@ -163,11 +166,7 @@ partial class Studio {
                 message.Text=(test.Pending!=null?"State unknown. Reconnect and retry restoration. ":"Test interrupted. ")+ex.Message;
             } finally {cancel.Dispose();cancel=null;working=false;update();}
         };
-        dlg.Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){
-            if(working){e.Cancel=true;if(cancel!=null)cancel.Cancel();}
-            else if(test.Pending!=null) e.Cancel=MessageBox.Show(dlg,"Restoration is unconfirmed. Close and discard the saved colours?","Unrestored lighting",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes;
-        };
-        dlg.Loaded+=delegate{refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));};
-        dlg.ShowDialog();
+        stopTest=delegate{if(cancel!=null)cancel.Cancel();};
+        refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 }

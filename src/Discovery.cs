@@ -79,17 +79,12 @@ static class Discovery {
 }
 
 partial class Studio {
-    Window Dialog(string title,StackPanel body) {
-        return new Window{Title=title,Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner,
-            Width=650,Height=610,MinWidth=490,MinHeight=420,Background=B("Panel"),Foreground=B("Ink"),
-            Resources=Resources,FontSize=14,Content=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};
-    }
     TextBlock Note(Panel body,string s) {
         var t=Put(body,Label(s,14,"Muted"));t.TextWrapping=TextWrapping.Wrap;t.Margin=new Thickness(0,8,0,12);return t;
     }
     void Discover() {
         var body=new StackPanel{Margin=new Thickness(24)};
-        var dlg=Dialog("Discover and import",body);
+        ShowBody(body);
         Put(body,Label("Find components",24,"Ink",true));
         Note(body,"Scan Windows inventory or paste PCPartPicker text or Markdown. Review names before adding. Windows can report generic or virtual devices. Wiring stays unknown.");
         var input=Put(body,new TextBox{Height=105,MaxLength=100000,AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
@@ -104,10 +99,10 @@ partial class Studio {
             for(int i=0;i<choices.Count;i++) if(choices[i].IsChecked==true) {
                 Part p=items[i];current=pc.Add(p.type,p.model,p.lighting);
             }
-            SaveSoon();dlg.DialogResult=true;
+            SaveSoon();Go("Devices");
         },true));
         add.IsEnabled=false;
-        Put(actions,Btn("Cancel",delegate{dlg.Close();})).Margin=new Thickness(8,0,0,0);
+        Put(actions,Btn("Cancel",delegate{Go("Home");})).Margin=new Thickness(8,0,0,0);
         Action<List<Part>,string> review=(parts,note)=>{
             items=parts;results.Children.Clear();choices.Clear();
             var defaults=Discovery.Defaults(pc.parts,parts);
@@ -132,6 +127,6 @@ partial class Studio {
             try {review(Discovery.Parse(input.Text),"");}
             catch(ArgumentException ex){review(new List<Part>(),ex.Message);}
         })).Margin=new Thickness(8,0,0,0);
-        if(dlg.ShowDialog()==true) RenderPage();
+
     }
 }

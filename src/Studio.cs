@@ -75,7 +75,7 @@ partial class Studio : Window {
     }
     public Studio(string path) {
         file=path;
-        Title="Custom-RGB   ·   v0.3";
+        Title="Custom-RGB   ·   v0.4";
         Icon=new DrawingImage(new GeometryDrawing(Spectrum(),null,
             Geometry.Parse("M16,0 L32,16 16,32 0,16 Z M16,6 L26,16 16,26 6,16 Z M16,10 L22,16 16,22 10,16 Z")));
         Width=1080; Height=760; MinWidth=840; MinHeight=590;
@@ -84,7 +84,8 @@ partial class Studio : Window {
         Resources=(ResourceDictionary)XamlReader.Load(Inventory.Asset("styles"));
         if(File.Exists(path)) {pc=Inventory.Load(path); theme=pc.theme;}
         delay.Tick+=delegate {Flush();};
-        Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){e.Cancel=!Flush();};
+        Closing+=delegate(object sender,System.ComponentModel.CancelEventArgs e){e.Cancel=!CanLeave() || !Flush();};
+        Loaded+=delegate{if(pc!=null)RefreshDevices();};
         RenderPage();
     }
     void RenderPage() {
@@ -100,7 +101,7 @@ partial class Studio : Window {
         var logo=Put(top,Label("◈",32,"Ink",true),Dock.Left);
         logo.Foreground=Spectrum();
         Put(top,Label("  Custom-RGB",21,"Ink",true),Dock.Left);
-        var modes=Put(top,Row(),Dock.Right);
+        var modes=themes=Put(top,Row(),Dock.Right);
         foreach(string m in new[]{"System","Light","Dark"}) {
             var button=Put(modes,Btn(m,delegate{
                 theme=m;
@@ -109,15 +110,15 @@ partial class Studio : Window {
             },m==theme));
             button.Padding=new Thickness(12,6,12,6); button.Margin=new Thickness(4,0,0,0);
         }
-        Put(top,Label("      PREVIEW   /   0.3",11,"Muted",true));
-        if(pc==null) Setup(); else Dashboard();
+        Put(top,Label("         v0.4",11,"Muted",true));
+        if(pc==null) Setup(); else Shell();
     }
     void Setup() {
         var stack=new StackPanel();
         var card=Put(page,Card(stack,32)); card.MaxWidth=590; card.VerticalAlignment=VerticalAlignment.Center;
         Put(stack,Scene(new Part{type="case",lighting=true},132));
         Put(stack,Label("Set up your computer",28,"Ink",true)).Margin=new Thickness(0,18,0,6);
-        Put(stack,Label("Preview lighting offline. No hardware will be changed.",15,"Muted"));
+        Put(stack,Label("Set up your parts, then control live lighting with OpenRGB.",15,"Muted"));
         Put(stack,Btn("Explore the reference PC   →",delegate{Start(Inventory.Reference());},true)).Margin=new Thickness(0,22,0,6);
         Put(stack,Label("15 parts  ·  Dark Base Pro 901  /  Silent Loop 3  /  RTX 5080",13,"Muted")).HorizontalAlignment=HorizontalAlignment.Center;
         Put(stack,Label("Or start with an empty setup",14,"Ink",true)).Margin=new Thickness(0,22,0,10);
@@ -128,14 +129,12 @@ partial class Studio : Window {
         }
     }
     void Start(Inventory profile) {
-        pc=profile; pc.theme=theme; current=null; SaveSoon(); RenderPage();
+        tab="Home"; pc=profile; pc.theme=theme; current=null; SaveSoon(); RenderPage();
+        if(IsLoaded)RefreshDevices();
     }
     void Dashboard() {
         if(!pc.parts.Contains(current)) current=pc.parts.FirstOrDefault(x=>x.type=="case") ?? pc.parts.FirstOrDefault();
-        var bottom=Put(page,new DockPanel{Margin=new Thickness(0,12,0,0)},Dock.Bottom);
-        status=Put(bottom,Label(dirty?"Saving…":"Saved locally",12,"Muted"),Dock.Right);
-        Put(bottom,Label("Colours preview here   ·   Use Lighting outputs for physical tests",12,"Muted"));
-        workspace=Put(page,new DockPanel());
+        workspace=Put(host,new DockPanel());
         var left=new DockPanel();
         var side=Put(workspace,Card(left,14),Dock.Left); side.Width=300; side.Margin=new Thickness(0,0,18,0);
         var title=Put(left,new DockPanel{Margin=new Thickness(6,2,4,10)});
@@ -145,9 +144,6 @@ partial class Studio : Window {
         change.ToolTip="Switch desktop / laptop and keep all parts"; change.Padding=new Thickness(8,5,8,5);
         Put(title,Label(Kind(pc.type)+"  ·  "+pc.parts.Count,18,"Ink",true));
         Put(left,Btn("+   Add component",delegate{Edit(null);},true),Dock.Bottom).Margin=new Thickness(0,10,0,0);
-        var tools=Put(left,new UniformGrid{Rows=1},Dock.Bottom);tools.Margin=new Thickness(0,8,0,0);
-        Put(tools,Btn("Scan or import",Discover)).Padding=new Thickness(3,9,3,9);
-        Put(tools,Btn("Lighting outputs",Outputs)).Padding=new Thickness(3,9,3,9);
         list=Put(left,new ListBox{Background=Brushes.Transparent, BorderThickness=new Thickness(0)});
         NameControl(list,"Components");
         ScrollViewer.SetHorizontalScrollBarVisibility(list,ScrollBarVisibility.Disabled);
@@ -189,53 +185,16 @@ partial class Studio : Window {
         foreach(var map in pc.outputs.Values.Where(m=>m.parts.Contains(p.id)))
             Note(detail,"Linked output  ·  "+(String.IsNullOrWhiteSpace(map.name)?"Unnamed":map.name)+"  ·  "+map.parts.Count+" part(s)");
         Put(detail,Scene(p,206)).Margin=new Thickness(0,0,0,18);
-        if(!p.lighting) {
-            Put(detail,Label("Lighting unavailable",18,"Ink",true));
-            var hint=Put(detail,Label(p.type=="fan" && p.model.Contains("Silent Wings 4")?
-                "Silent Wings 4 fans have no LEDs. Fan speed controls are planned for a later release.":
-                "This component has no simulated lighting. Choose Edit to enable a preview.",14,"Muted"));
-            hint.TextWrapping=TextWrapping.Wrap; return;
+        var linked=pc.outputs.Where(x=>x.Value.parts.Contains(p.id)).Select(x=>x.Key).ToArray();
+        if(linked.Length>0) {
+            Put(detail,Btn("Control linked lighting",delegate{
+                selectedKeys.Clear();foreach(string key in linked)selectedKeys.Add(key);Go("Lighting");
+            },true));
+        } else {
+            Note(detail,p.type=="fan" && p.model.Contains("Silent Wings 4")?
+                "Silent Wings 4 fans have no built-in LEDs.":"No output linked. Identify the physical light to link this component.");
+            Put(detail,Btn("Identify outputs",delegate{Go("Identify");}));
         }
-        Lighting(p);
-    }
-    void Lighting(Part p) {
-        var bar=Put(detail,new DockPanel());
-        var target=glow;
-        var identify=Put(bar,Btn("Preview pulse",delegate{Pulse(target);},true),Dock.Right);
-        identify.ToolTip="Pulse blue twice in the preview for three seconds";
-        Put(bar,Label("Lighting preview",18,"Ink",true));
-        var line=Put(detail,new DockPanel{Margin=new Thickness(0,14,0,6)});
-        var hex=Put(line,new TextBox{Text=p.hex,Width=102,MaxLength=7,VerticalAlignment=VerticalAlignment.Center},Dock.Right);
-        NameControl(hex,"Hex colour");
-        var swatches=Put(line,new WrapPanel());
-        foreach(var colour in new[]{"#FF5175","#FF913D","#FFCF44","#43DA91","#23CFEC","#4380FF","#9866FF","#EE61DB","#FFFFFF"}) {
-            var sw=Put(swatches,Btn("",delegate{hex.Text=colour;}));
-            sw.Width=sw.Height=32; sw.Margin=new Thickness(0,3,6,3); sw.Background=Paint(colour);
-            sw.ToolTip=colour; NameControl(sw,colour);
-            sw.Content=new Border{Width=25,Height=25,CornerRadius=new CornerRadius(6),BorderThickness=new Thickness(1),BorderBrush=Paint("#36909090")};
-            sw.Padding=new Thickness(0);
-        }
-        var warning=Put(detail,Label("",12,"Muted"));
-        hex.TextChanged+=delegate{
-            string value=hex.Text.Trim().TrimStart('#');
-            if(!System.Text.RegularExpressions.Regex.IsMatch(value,"^[0-9A-Fa-f]{6}$")) {
-                warning.Text="Enter six hex digits, for example #9866FF."; return;
-            }
-            warning.Text=""; p.hex="#"+value.ToUpperInvariant(); target.Color=Paint(p.hex).Color;
-            var row=(DockPanel)((ListBoxItem)list.SelectedItem).Content;
-            ((TextBlock)row.Children[0]).Foreground=Paint(p.hex);
-            SaveSoon();
-        };
-        hex.LostFocus+=delegate{hex.Text=p.hex;};
-        var level=Put(detail,new DockPanel());
-        var valueLabel=Put(level,Label(p.brightness+"%",14,"Ink",true),Dock.Right);
-        Put(level,Label("Brightness",14,"Ink",true));
-        var slider=Put(detail,new Slider{Maximum=100,Value=p.brightness,IsSnapToTickEnabled=true,Margin=new Thickness(0,10,0,0)});
-        NameControl(slider,"Brightness");
-        slider.ValueChanged+=delegate{
-            p.brightness=(int)slider.Value; target.Opacity=p.brightness/100.0;
-            valueLabel.Text=p.brightness+"%"; SaveSoon();
-        };
     }
 
     void Edit(Part p) {
@@ -254,7 +213,7 @@ partial class Studio : Window {
         Put(body,Label("Name or model",14,"Ink",true));
         var name=Put(body,new TextBox{Text=p==null?"":p.model,MaxLength=100,Margin=new Thickness(0,6,0,15)});
         NameControl(name,"Name or model");
-        var rgb=Put(body,new CheckBox {Content="Simulate RGB lighting",IsChecked=p==null || p.lighting,Foreground=B("Ink")});
+        var rgb=Put(body,new CheckBox {Content="Mark as RGB-capable",IsChecked=p==null || p.lighting,Foreground=B("Ink")});
         var actions=Put(body,new DockPanel{Margin=new Thickness(0,24,0,0)});
         var ok=Put(actions,Btn(p==null?"Add":"Save",delegate{
             var kind=kinds[type.SelectedIndex]; string model=name.Text.Trim();

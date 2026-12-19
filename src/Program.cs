@@ -15,12 +15,24 @@ partial class Studio {
         try {
             if(args.Length==1 && args[0]=="--outputs") {
                 try {
-                    using(var sdk=new OpenRgb()) File.WriteAllLines(Path.Combine(folder,"outputs.log"),sdk.List().Select(x=>x.ToString()));
+                    using(var sdk=new OpenRgb()) {
+                        var all=sdk.List();
+                        File.WriteAllLines(Path.Combine(folder,"outputs.log"),all.Select(x=>x.ToString()));
+                        var previewApp=new Application();
+                        var preview=new Studio(null){pc=Inventory.Reference(),theme="Dark",outputs=all};
+                        preview.connection="OpenRGB connected   ·   "+preview.Ready().Count()+" of "+all.Count+" outputs available";
+                        preview.RenderPage();preview.Snapshot(Path.Combine(folder,"home-live"));
+                        var first=preview.Ready().OrderByDescending(x=>x.Colours.Length).FirstOrDefault();
+                        if(first!=null)preview.selectedKeys.Add(first.Key);
+                        preview.Go("Lighting");preview.Snapshot(Path.Combine(folder,"lighting-live"));
+                    }
                     return 0;
                 } catch(Exception ex) {File.WriteAllText(Path.Combine(folder,"outputs.log"),ex.ToString());return 1;}
             }
             var app=new Application();
             if(phase!=null) {
+                System.Threading.SynchronizationContext.SetSynchronizationContext(
+                    new System.Windows.Threading.DispatcherSynchronizationContext(app.Dispatcher));
                 string path=Path.Combine(folder,"test-profile.json");
                 var w=new Studio(phase=="create"?null:path);
                 w.file=path;
@@ -75,8 +87,17 @@ partial class Studio {
             File.WriteAllText(Path.Combine(folder,"scan.log"),String.Join(", ",detected.GroupBy(x=>x.type).Select(g=>g.Key+" "+g.Count()))+"; unavailable: "+String.Join(",",missing));
             theme="Dark"; RenderPage();Snapshot(Path.Combine(folder,"setup"));
             Start(new Inventory{type="laptop"});
+            Go("Devices");
             if(list.Items.Count!=0) throw new Exception("Empty laptop");
             Start(Inventory.Reference());
+            var fake=new ZoneTests();
+            connect=()=>fake;
+            outputs=fake.Example();
+            connection="Simulated controller";
+            RenderPage();
+            Snapshot(Path.Combine(folder,"home"));
+            Go("Import");Snapshot(Path.Combine(folder,"import"));
+            Go("Devices");
             if(list.Items.Count!=15 || pc.parts.Count(x=>x.type=="fan")!=4 ||
                pc.parts.Count(x=>x.type=="monitor")!=2 || pc.parts.Any(x=>x.type=="fan" && x.lighting))
                 throw new Exception("Fixture mismatch");
@@ -85,19 +106,39 @@ partial class Studio {
             TestEdit(pc.parts[0],"cpu","Renamed CPU");
             TestEdit(null,"mouse","Test mouse");
             pc.outputs["test"]=new Mapping{name="Shared",parts=pc.parts.Take(2).Select(p=>p.id).ToList()};
-            var hex=detail.Children.OfType<DockPanel>().SelectMany(d=>d.Children.OfType<TextBox>()).Single();
-            hex.Text="invalid";
-            if(current.hex=="invalid") throw new Exception("Invalid hex accepted");
-            hex.Text="#FF5175";
-            detail.Children.OfType<Slider>().Single().Value=41;
-            Pulse(glow);
+            selectedKeys.Add("test");Go("Lighting");
+            Snapshot(Path.Combine(folder,"lighting"));
+            if(controls.Children.OfType<DockPanel>().SelectMany(d=>d.Children.OfType<Slider>()).Count()!=7)
+                throw new Exception("Missing lighting controls");
+            var input=controls.Children.OfType<DockPanel>().SelectMany(d=>d.Children.OfType<TextBox>()).Single();
+            input.Text="#FF5175";WaitForWrites();
+            if(Frame.Hex(fake.List()[0].Colours[0])!="#FF5175")throw new Exception("Editor write failed");
+            undoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));WaitForWrites();
+            if(fake.List()[0].Colours[0]!=0x010203)throw new Exception("UI undo failed: "+feedback.Text);
+            blackButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));WaitForWrites();
+            if(fake.List().Take(2).Any(o=>o.Colours.Any(c=>c!=0)))throw new Exception("Blackout failed");
+            blackButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));WaitForWrites();
+            if(fake.List()[1].Colours[0]!=42 || fake.List()[0].Colours[1]!=0x040506)throw new Exception("Group restore failed");
+            selectedKeys.Add("other");BuildControls();
+            var sliders=controls.Children.OfType<DockPanel>().SelectMany(d=>d.Children.OfType<Slider>()).ToArray();
+            sliders[0].Value=200;sliders[6].Value=50;WaitForWrites();
+            if(fake.List().Take(2).Any(z=>z.Colours.Any(v=>(v&255)!=100)))throw new Exception("Linked brightness");
+            pc.favourites.Add("#FF5175");
             SaveSoon(); if(!Flush()) throw new Exception("Save failed");
         } else {
             if(pc.parts.Count!=16 || pc.parts[0].model!="Renamed CPU" || pc.parts.Last().model!="Test mouse" ||
-                pc.parts.Last().hex!="#FF5175" || pc.parts.Last().brightness!=41 ||
+                pc.favourites.Single()!="#FF5175" || pc.levels["test"]!=50 || pc.levels["other"]!=50 ||
                 pc.outputs["test"].parts.Count!=2 || pc.outputs["test"].name!="Shared" ||
                 pc.theme!="Dark") throw new Exception("Restart failed");
             theme="Light";RenderPage();Snapshot(Path.Combine(folder,"light"));
         }
+    }
+    void WaitForWrites() {
+        var deadline=DateTime.UtcNow.AddSeconds(4);
+        while(sending && DateTime.UtcNow<deadline) {
+            Dispatcher.Invoke(System.Windows.Threading.DispatcherPriority.Background,new Action(delegate{}));
+            System.Threading.Thread.Sleep(5);
+        }
+        if(sending)throw new Exception("Write timeout");
     }
 }

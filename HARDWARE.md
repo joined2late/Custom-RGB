@@ -19,6 +19,10 @@ The example follows the supplied PCPartPicker list. It represents a proposed tes
 | ASUS ROG STRIX 1200P Gaming 1200 W | Inventory | Manual entry unless an interface is confirmed. |
 | 2 × Dell Alienware AW2725DM, 1440p at 180 Hz | Overlay placement | Move the overlay between displays and restore placement after reconnect. |
 
+## v0.4 live test
+
+With owner approval, the Z890 I/O Cover received #8B5CF6 on 13 LEDs. OpenRGB reported that colour twice. After restoration all 11 zone arrays matched the original snapshot. Only the I/O Cover was targeted. Other Direct zones, physical light visibility and multi-zone writes remain unverified on hardware.
+
 ## Identification contract
 
 1. Show the controller, output and any known linked parts before starting. Prevent overlapping tests.

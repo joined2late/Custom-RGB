@@ -10,17 +10,26 @@ sealed class ZoneTests : ZoneLink {
     int writes;
     bool disconnect;
     CancellationTokenSource stop;
+    bool ui;
+    uint other=42;
+    public List<Output> Example(){
+        ui=true;
+        state=original.ToArray();var zones=List();
+        foreach(var z in zones){z.Controller="Demo controller";z.Name="Output "+(z.Index+1);}
+        return zones;
+    }
     public void Dispose(){}
     public List<Output> List(){
         if(disconnect && writes>0)throw new IOException("Offline");
         return new List<Output>{
             new Output{Device=0,Key="test",Mode="Direct",Colours=state.ToArray()},
-            new Output{Device=0,Index=1,Key="other",Mode="Direct",Colours=new uint[]{42}},
+            new Output{Device=0,Index=1,Key="other",Mode="Direct",Colours=new uint[]{other}},
             new Output{Device=0,Index=2,Key="blocked",Mode="Static",Colours=new uint[]{43}},
             new Output{Device=0,Index=3,Key="empty",Mode="Direct",Colours=new uint[0]}
         };
     }
     public void Set(Output zone,uint[] values) {
+        if(ui && zone.Key=="other"){other=values[0];return;}
         if(zone.Key!="test")throw new Exception("Unrelated output");
         state=values.ToArray();writes++;
         if(stop!=null)stop.Cancel();
@@ -46,5 +55,13 @@ sealed class ZoneTests : ZoneLink {
         disconnect=false;
         id.Restore();
         if(!state.SequenceEqual(original) || id.Pending!=null)throw new Exception("Recovery failed");
+        List<Output> result;
+        var colour=Frame.Colour("#8B5CF6",100);
+        if(Frame.Hex(colour)!="#8B5CF6" || Frame.Colour("#FFFFFF",0)!=0)throw new Exception("Colour conversion");
+        var target=Frame.Solid(all.Take(1),colour);
+        var previous=target.Apply(this,out result);
+        target.Verify(result);
+        previous.Apply(this,out result);
+        if(!state.SequenceEqual(original))throw new Exception("Undo failed");
     }
 }

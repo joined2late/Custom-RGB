@@ -18,6 +18,9 @@ public class Mapping {
 }
 
 public class Inventory {
+    public Dictionary<string,string> baseColours=new Dictionary<string,string>();
+    public Dictionary<string,int> levels=new Dictionary<string,int>();
+    public List<string> favourites=new List<string>();
     public Dictionary<string,Mapping> outputs=new Dictionary<string,Mapping>();
     public string type = "desktop", theme = "System";
     public List<Part> parts = new List<Part>();

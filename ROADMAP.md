@@ -2,7 +2,7 @@
 
 [Overview](README.md) · [Hardware matrix](HARDWARE.md) · [Report a device](CONTRIBUTING.md)
 
-v0.1 passed restart testing. v0.2 passed inventory and import checks. v0.3 is a preview with live OpenRGB discovery and simulated write tests. Its physical acceptance test remains open. Later versions are proposed.
+v0.1 passed restart testing. v0.2 passed inventory and import checks. v0.3 includes identification and mapping. v0.4 adds a dashboard, feature tabs and live OpenRGB colour control. A single-zone hardware test passed SDK readback and restoration. Group control and blackout passed simulated tests. Physical multi-zone and visual checks remain open.
 
 ## First usable lighting workflow
 
