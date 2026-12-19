@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "mode": "simulation",
+  "type": "desktop",
+  "os": "Windows 11 Pro x64",
+  "parts": [
+    {
+      "id": "cpu-1",
+      "type": "cpu",
+      "model": "Intel Core Ultra 9 285K"
+    },
+    {
+      "id": "cooler-1",
+      "type": "cooler",
+      "model": "be quiet! Silent Loop 3"
+    },
+    {
+      "id": "motherboard-1",
+      "type": "motherboard",
+      "model": "Gigabyte Z890 AORUS ELITE WIFI7"
+    },
+    {
+      "id": "memory-1",
+      "type": "memory",
+      "model": "G.Skill Trident Z5 Neo RGB DDR5-6000 CL30 32 GB"
+    },
+    {
+      "id": "memory-2",
+      "type": "memory",
+      "model": "G.Skill Trident Z5 Neo RGB DDR5-6000 CL30 32 GB"
+    },
+    {
+      "id": "storage-1",
+      "type": "storage",
+      "model": "Samsung 9100 PRO with Heatsink 2 TB"
+    },
+    {
+      "id": "gpu-1",
+      "type": "gpu",
+      "model": "Gigabyte AORUS MASTER ICE GeForce RTX 5080 16 GB"
+    },
+    {
+      "id": "case-1",
+      "type": "case",
+      "model": "be quiet! Dark Base Pro 901"
+    },
+    {
+      "id": "psu-1",
+      "type": "psu",
+      "model": "ASUS ROG STRIX 1200P Gaming 1200 W Platinum"
+    },
+    {
+      "id": "fan-1",
+      "type": "fan",
+      "model": "be quiet! Silent Wings 4 140 mm 51.3 CFM"
+    },
+    {
+      "id": "fan-2",
+      "type": "fan",
+      "model": "be quiet! Silent Wings 4 140 mm 51.3 CFM"
+    },
+    {
+      "id": "fan-3",
+      "type": "fan",
+      "model": "be quiet! Silent Wings 4 140 mm 51.3 CFM"
+    },
+    {
+      "id": "fan-4",
+      "type": "fan",
+      "model": "be quiet! Silent Wings 4 140 mm 51.3 CFM"
+    },
+    {
+      "id": "monitor-1",
+      "type": "monitor",
+      "model": "Dell Alienware AW2725DM 27-inch 2560x1440 180 Hz"
+    },
+    {
+      "id": "monitor-2",
+      "type": "monitor",
+      "model": "Dell Alienware AW2725DM 27-inch 2560x1440 180 Hz"
+    }
+  ],
+  "connections": []
+}
